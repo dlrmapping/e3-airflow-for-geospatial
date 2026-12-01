@@ -76,6 +76,8 @@ def generate_vector_pmtiles(
     if suffix in {".parquet", ".pq"}:
         # read parquet and write to temporary GeoJSON
         gdf = gpd.read_parquet(input_path)
+        if gdf.crs is not None:
+            gdf = gdf.to_crs("EPSG:4326")
         tmp = tempfile.NamedTemporaryFile(suffix=".geojson", delete=False)
         tmp_path = Path(tmp.name)
         tmp.close()
@@ -86,6 +88,8 @@ def generate_vector_pmtiles(
     elif suffix == ".shp":
         # read shapefile and write to temporary GeoJSON
         gdf = gpd.read_file(input_path)
+        if gdf.crs is not None and gdf.crs.to_epsg() != 4326:
+            gdf = gdf.to_crs("EPSG:4326")
         tmp = tempfile.NamedTemporaryFile(suffix=".geojson", delete=False)
         tmp_path = Path(tmp.name)
         tmp.close()
@@ -100,6 +104,7 @@ def generate_vector_pmtiles(
     # build tippecanoe command
     cmd = [
         "tippecanoe",
+        "--force",
         *(["-zg"] if guess_maxzoom else []),
         f"--projection={projection}",
         "-l",

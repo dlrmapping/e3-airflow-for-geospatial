@@ -1,0 +1,5 @@
+libgdal-dev
+libxml2-dev
+libxslt-dev
+tippecanoe
+gdal-bin
