@@ -70,6 +70,8 @@ def compute_raster_difference(tif_today: str, tif_yesterday: str, output_path: s
     yesterday = rxr.open_rasterio(tif_yesterday, masked=True).squeeze()
 
     diff = today - yesterday
+    diff = diff.fillna(-9999)
+    diff.rio.write_nodata(-9999, inplace=True)
     diff.rio.write_crs(today.rio.crs, inplace=True)
     diff.rio.to_raster(output_path)
     return output_path
@@ -93,10 +95,14 @@ def generate_raster_pmtiles(
 
     # 1) generate a temporary colormap file
     cmap_txt = textwrap.dedent("""\
-        # value  R   G   B
-        -50     0   0   255
-         0     255 255 255
-         50    255 0   0
+        # value  R   G   B   A
+        nv       0   0   0   0
+        -50    255   0   0 255
+	-5     255   0   0   0
+	 0       0   0   0   0
+         5       0   0 255   0
+         0     255 255 255   0
+         50      0   0 255 255
     """)
     with tempfile.NamedTemporaryFile("w+", delete=False, suffix=".txt") as f:
         f.write(cmap_txt)
@@ -131,6 +137,7 @@ def generate_raster_pmtiles(
         str(cog_tif),
         str(output_pmtiles),
         "--format", fmt,
+        "--rgba",
         "--tile-size", str(tile_size),
         "--resampling", resampling,
     ]
